@@ -1,0 +1,1 @@
+"""API client package for frontend communication with FastAPI."""
