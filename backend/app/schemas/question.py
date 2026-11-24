@@ -69,3 +69,9 @@ class QuestionStudentResponse(BaseModel):
 class QuestionListResponse(BaseModel):
     total: int
     questions: List[QuestionAdminResponse]
+
+
+class ImportOnlineRequest(BaseModel):
+    subject_id: int
+    topic_url_or_path: str
+    max_questions: int = Field(default=10, ge=1, le=50)

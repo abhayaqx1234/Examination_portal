@@ -7,8 +7,8 @@ def render():
     st.title("📚 Question Bank Management")
     st.markdown("Create, edit, organize, and categorize examination questions.")
 
-    tab_browse, tab_add, tab_taxonomies = st.tabs([
-        "🔍 Question Bank", "➕ Add New MCQ", "🏷️ Subjects & Categories"
+    tab_browse, tab_add, tab_online, tab_taxonomies = st.tabs([
+        "🔍 Question Bank", "➕ Add New MCQ", "🌐 Online Bank Importer", "🏷️ Subjects & Categories"
     ])
 
     # Fetch categories & subjects for reuse across tabs
@@ -144,7 +144,69 @@ def render():
                         else:
                             st.error(f"Delete failed: {d_err}")
 
-    # TAB 3: SUBJECTS & CATEGORIES
+    # TAB 3: ONLINE QUESTION BANK IMPORTER
+    with tab_online:
+        st.subheader("🌐 Import Questions from ExamSIDE (Live Online Bank)")
+        st.markdown("Instantly fetch, parse, and import verified competitive MCQs with solutions directly into your question bank without visiting the site.")
+
+        if not subjects_list:
+            st.warning("Please create at least one subject in the 'Subjects & Categories' tab before importing.")
+        else:
+            presets = {
+                "Operating Systems - Deadlocks": "/past-years/gate/gate-cse/operating-systems/deadlocks",
+                "Operating Systems - CPU Scheduling": "/past-years/gate/gate-cse/operating-systems/process-concepts-and-cpu-scheduling",
+                "Operating Systems - Memory Management": "/past-years/gate/gate-cse/operating-systems/memory-management",
+                "Operating Systems - Concurrency & Synchronization": "/past-years/gate/gate-cse/operating-systems/synchronization-and-concurrency",
+                "Databases - Relational Model & SQL": "/past-years/gate/gate-cse/database-management-system/relational-model-and-algebra-and-calculus-and-sql",
+                "Databases - Normalization & Normal Forms": "/past-years/gate/gate-cse/database-management-system/functional-dependencies-and-normal-forms",
+                "Databases - Transactions & Concurrency": "/past-years/gate/gate-cse/database-management-system/transactions-and-concurrency-control",
+                "Data Structures - Trees & Binary Search Trees": "/past-years/gate/gate-cse/data-structures/trees",
+                "Data Structures - Arrays, Stacks & Queues": "/past-years/gate/gate-cse/data-structures/arrays-stacks-and-queues",
+                "Algorithms - Asymptotic Analysis & Recurrences": "/past-years/gate/gate-cse/algorithms/asymptotic-analysis-and-recurrence-relations",
+                "Algorithms - Graph Algorithms": "/past-years/gate/gate-cse/algorithms/graph-algorithms",
+                "Computer Networks - IP Addressing & Routing": "/past-years/gate/gate-cse/computer-networks/network-layer-and-routing",
+                "Computer Networks - Transport Layer (TCP/UDP)": "/past-years/gate/gate-cse/computer-networks/transport-layer",
+                "Theory of Computation - Regular Expressions & Automata": "/past-years/gate/gate-cse/theory-of-computation/finite-automata-and-regular-language",
+                "General Aptitude - Quantitative Aptitude": "/past-years/gate/gate-cse/general-aptitude/quantitative-aptitude",
+                "Custom URL / Path": "custom"
+            }
+
+            c_top1, c_top2 = st.columns(2)
+            with c_top1:
+                target_sub = st.selectbox("Select Target Subject in Portal *", list(sub_map.keys()), key="online_target_sub")
+                selected_preset = st.selectbox("Choose ExamSIDE Curated Topic *", list(presets.keys()), key="online_preset")
+            with c_top2:
+                max_q = st.slider("Number of Questions to Fetch", min_value=1, max_value=20, value=5)
+
+            custom_path = None
+            if presets[selected_preset] == "custom":
+                custom_path = st.text_input("Enter ExamSIDE Topic URL or Path", placeholder="e.g. https://questions.examside.com/past-years/gate/gate-cse/compiler-design/parsing")
+
+            final_path = custom_path if (presets[selected_preset] == "custom" and custom_path) else presets[selected_preset]
+
+            if st.button("🚀 Fetch & Import Questions Directly", type="primary", use_container_width=True):
+                if not final_path or final_path == "custom":
+                    st.error("Please enter a valid topic URL or path.")
+                else:
+                    with st.spinner(f"Connecting to ExamSIDE, parsing MCQs and saving to {target_sub}..."):
+                        s_id = sub_map[target_sub]
+                        ok, res, err = questions.import_online_questions(s_id, final_path, max_q)
+
+                    if ok and res:
+                        count = res.get("imported_count", 0)
+                        if count > 0:
+                            st.success(f"🎉 Successfully imported {count} verified questions into {target_sub}!")
+                            imported_list = res.get("questions", [])
+                            if imported_list:
+                                st.write("**Imported Questions Preview:**")
+                                st.dataframe(pd.DataFrame(imported_list), use_container_width=True, hide_index=True)
+                            st.rerun()
+                        else:
+                            st.info("No new questions were imported (they may already exist in your question bank or have no 4-option MCQs on that topic page).")
+                    else:
+                        st.error(f"Import failed: {err}")
+
+    # TAB 4: SUBJECTS & CATEGORIES
     with tab_taxonomies:
         c_sub, c_cat = st.columns(2)
         with c_sub:

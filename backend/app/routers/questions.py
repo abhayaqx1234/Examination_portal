@@ -8,9 +8,10 @@ from app.schemas.question import (
     QuestionCreate,
     QuestionUpdate,
     QuestionAdminResponse,
-    QuestionListResponse
+    QuestionListResponse,
+    ImportOnlineRequest
 )
-from app.services import question_service
+from app.services import question_service, importer_service
 
 router = APIRouter(prefix="/questions", tags=["Question Bank Management"])
 
@@ -91,3 +92,26 @@ def delete_question(
     Deletes or deactivates a question from the bank.
     """
     return question_service.delete_question(db, question_id)
+
+
+@router.post("/import-online", summary="Import questions directly from online question bank (Admin only)")
+def import_online(
+    payload: ImportOnlineRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin)
+):
+    """
+    Crawls and automatically imports questions from ExamSIDE topic into question bank.
+    """
+    count, imported = importer_service.fetch_and_import_examside_questions(
+        db,
+        subject_id=payload.subject_id,
+        topic_url_or_path=payload.topic_url_or_path,
+        max_questions=payload.max_questions,
+        creator_id=admin.id
+    )
+    return {
+        "imported_count": count,
+        "questions": imported,
+        "message": f"Successfully imported {count} verified questions into the Question Bank!"
+    }

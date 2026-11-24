@@ -64,3 +64,12 @@ def update_question(question_id: int, data: dict):
 
 def delete_question(question_id: int):
     return api_request("DELETE", f"/questions/{question_id}")
+
+
+def import_online_questions(subject_id: int, topic_url_or_path: str, max_questions: int = 10):
+    payload = {
+        "subject_id": subject_id,
+        "topic_url_or_path": topic_url_or_path,
+        "max_questions": max_questions
+    }
+    return api_request("POST", "/questions/import-online", json=payload, timeout=60.0)
