@@ -115,13 +115,16 @@ def main():
             "Results Analytics"
         ]
 
-        # Check navigation state override
-        default_index = 0
+        # Check if programmatic navigation was requested by child buttons
         if "admin_nav" in st.session_state and st.session_state.admin_nav in nav_options:
-            st.session_state["admin_radio_nav"] = st.session_state["admin_nav"]
-            default_index = nav_options.index(st.session_state.admin_nav)
+            if st.session_state.admin_nav != st.session_state.get("_prev_admin_nav"):
+                st.session_state["admin_radio_nav"] = st.session_state.admin_nav
 
-        selected_nav = st.sidebar.radio("Navigation", nav_options, index=default_index, key="admin_radio_nav")
+        if "admin_radio_nav" not in st.session_state or st.session_state["admin_radio_nav"] not in nav_options:
+            st.session_state["admin_radio_nav"] = "Dashboard"
+
+        selected_nav = st.sidebar.radio("Navigation", nav_options, key="admin_radio_nav")
+        st.session_state["_prev_admin_nav"] = selected_nav
         st.session_state.admin_nav = selected_nav
 
         st.sidebar.divider()
@@ -169,15 +172,14 @@ def main():
 
         # 3. Synchronize widget key with programmatic session navigation
         if "student_nav" in st.session_state and st.session_state.student_nav in student_nav_options:
-            st.session_state["student_radio_nav"] = st.session_state["student_nav"]
+            if st.session_state.student_nav != st.session_state.get("_prev_student_nav"):
+                st.session_state["student_radio_nav"] = st.session_state.student_nav
 
-        default_index = 0
-        if "student_nav" in st.session_state and st.session_state.student_nav in student_nav_options:
-            default_index = student_nav_options.index(st.session_state.student_nav)
-        elif "student_radio_nav" in st.session_state and st.session_state.student_radio_nav in student_nav_options:
-            default_index = student_nav_options.index(st.session_state.student_radio_nav)
+        if "student_radio_nav" not in st.session_state or st.session_state["student_radio_nav"] not in student_nav_options:
+            st.session_state["student_radio_nav"] = "Dashboard"
 
-        selected_student_nav = st.sidebar.radio("Student Menu", student_nav_options, index=default_index, key="student_radio_nav")
+        selected_student_nav = st.sidebar.radio("Student Menu", student_nav_options, key="student_radio_nav")
+        st.session_state["_prev_student_nav"] = selected_student_nav
         st.session_state.student_nav = selected_student_nav
 
         if is_taking_exam:
