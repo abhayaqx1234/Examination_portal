@@ -45,6 +45,18 @@ def delete_examination(exam_id: int):
     return api_request("DELETE", f"/examinations/{exam_id}")
 
 
+def assign_students_to_exam(exam_id: int, student_ids: list):
+    return api_request("POST", f"/examinations/{exam_id}/assign", json={"student_ids": student_ids})
+
+
+def get_exam_assignments(exam_id: int):
+    return api_request("GET", f"/examinations/{exam_id}/assignments")
+
+
+def unassign_student_from_exam(exam_id: int, student_id: int):
+    return api_request("DELETE", f"/examinations/{exam_id}/assign/{student_id}")
+
+
 # Student examination engine endpoints
 def get_student_available_exams():
     return api_request("GET", "/examinations/available")

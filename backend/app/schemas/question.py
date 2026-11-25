@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, ConfigDict
 
 class QuestionBase(BaseModel):
     subject_id: int
+    topic_id: Optional[int] = None
     category_id: Optional[int] = None
     question_text: str = Field(..., min_length=5)
     option_a: str = Field(..., min_length=1)
@@ -23,6 +24,7 @@ class QuestionCreate(QuestionBase):
 
 class QuestionUpdate(BaseModel):
     subject_id: Optional[int] = None
+    topic_id: Optional[int] = None
     category_id: Optional[int] = None
     question_text: Optional[str] = Field(None, min_length=5)
     option_a: Optional[str] = None
@@ -43,6 +45,7 @@ class QuestionAdminResponse(QuestionBase):
     explanation: Optional[str] = None
     is_active: bool
     subject_name: Optional[str] = None
+    topic_name: Optional[str] = None
     category_name: Optional[str] = None
     created_at: datetime
     updated_at: datetime
@@ -61,6 +64,7 @@ class QuestionStudentResponse(BaseModel):
     marks: float
     negative_marks: float
     difficulty: str
+    topic_name: Optional[str] = None
     question_order: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -73,5 +77,6 @@ class QuestionListResponse(BaseModel):
 
 class ImportOnlineRequest(BaseModel):
     subject_id: int
+    topic_id: Optional[int] = None
     topic_url_or_path: str
     max_questions: int = Field(default=10, ge=1, le=50)

@@ -20,6 +20,7 @@ class ExaminationBase(BaseModel):
     pass_percentage: float = Field(default=40.0, ge=0.0, le=100.0)
     start_time: datetime
     end_time: datetime
+    is_assigned_only: bool = False
     shuffle_questions: bool = False
     result_release_policy: Literal["immediate", "after_exam_end", "manual"] = "immediate"
 
@@ -47,6 +48,7 @@ class ExaminationUpdate(BaseModel):
     end_time: Optional[datetime] = None
     is_active: Optional[bool] = None
     is_published: Optional[bool] = None
+    is_assigned_only: Optional[bool] = None
     shuffle_questions: Optional[bool] = None
     result_release_policy: Optional[Literal["immediate", "after_exam_end", "manual"]] = None
     question_ids: Optional[List[int]] = None
@@ -84,6 +86,7 @@ class ExaminationAdminResponse(BaseModel):
     end_time: datetime
     is_active: bool
     is_published: bool
+    is_assigned_only: bool = False
     shuffle_questions: bool
     result_release_policy: str
     question_count: int
@@ -106,6 +109,7 @@ class ExaminationStudentCard(BaseModel):
     pass_percentage: float
     start_time: datetime
     end_time: datetime
+    is_assigned_only: bool = False
     question_count: int
     is_available: bool
     attempt_status: Optional[str] = None  # None, 'in_progress', 'submitted', 'timed_out'

@@ -89,31 +89,42 @@ Minor/
 │   │   ├── versions/            # Versioned migration revisions
 │   │   └── env.py               # Alembic runner configuration
 │   ├── app/
-│   │   ├── config.py            # Pydantic BaseSettings (.env loading)
-│   │   ├── database.py          # SQLAlchemy engine, sessionmaker, get_db
-│   │   ├── main.py              # FastAPI app instance, CORS, routers
+│   │   ├── config.py            # Pydantic BaseSettings (.env loading, security checks)
+│   │   ├── database.py          # SQLAlchemy engine, naming conventions, sessionmaker, get_db
+│   │   ├── main.py              # FastAPI app instance, CORS, routers, lifespan hooks
 │   │   ├── dependencies/        # FastAPI dependencies (auth, database)
-│   │   ├── models/              # SQLAlchemy 2.0 models (10 entities)
+│   │   ├── models/              # SQLAlchemy 2.0 models (13 entities: users, students, categories, subjects, topics, questions, examinations, exam_questions, exam_assignments, attempts, answers, results, audit_logs)
 │   │   ├── schemas/             # Pydantic request/response schemas
-│   │   ├── services/            # Core business logic (grading, engine, students)
-│   │   ├── routers/             # API v1 routes (auth, questions, exams, attempts...)
-│   │   └── utils/               # Security, Bcrypt, admin & demo data seeders
-│   ├── tests/                   # Pytest automated test suite
+│   │   ├── services/            # Core business logic (grading, engine, students, topics, audit)
+│   │   ├── routers/             # API v1 routes (auth, questions, exams, attempts, topics, audit...)
+│   │   └── utils/               # Rate limiter, security, Bcrypt, admin & demo data seeders
+│   ├── tests/                   # Pytest automated test suite (22 unit & E2E tests)
 │   ├── alembic.ini              # Alembic config
 │   ├── requirements.txt         # Backend Python dependencies
 │   └── .env.example             # Template for backend secrets
 │
 ├── frontend/
-│   ├── admin/                   # Admin UI (dashboard, students, question bank, exams, results)
+│   ├── admin/                   # Admin UI (dashboard, students, question bank with topics & importer, exams with enrollments, results)
 │   ├── student/                 # Student UI (dashboard, catalog, live exam engine, scorecards)
 │   ├── api/                     # HTTPX API client wrappers communicating with FastAPI
 │   ├── components/              # Reusable UI widgets, headers, and CSS stylesheets
 │   ├── .streamlit/              # Streamlit theme & secrets configuration
 │   ├── app.py                   # Main Streamlit application entry point
 │   ├── config.py                # Frontend configuration & API base URL
-│   └── requirements.txt         # Frontend Python dependencies
+│   ├── requirements.txt         # Frontend Python dependencies
+│   └── .env.example             # Frontend environment template
 │
-├── render.yaml                  # Render deployment blueprint
+├── docs/                        # Complete Engineering & Audit Documentation Dossier
+│   ├── 01_README_CLAIMS_VERIFICATION.md
+│   ├── 02_BACKEND_AUDIT.md
+│   ├── 03_DATABASE_DESIGN.md
+│   ├── 04_FRONTEND_AUDIT.md
+│   ├── 05_DEPLOYMENT_REVIEW.md
+│   ├── 06_E2E_REPORT.md
+│   └── 07_FINAL_STATUS_REPORT.md
+│
+├── CHANGELOG_AUDIT.md           # Granular audit log of all files modified/created
+├── render.yaml                  # Render deployment blueprint (Backend + Frontend)
 ├── .gitignore                   # Version control ignore rules
 └── README.md                    # Project documentation
 ```
@@ -197,9 +208,12 @@ The application will launch in your browser at:
 
 | Role | Username | Password | Notes |
 | :--- | :--- | :--- | :--- |
-| **Administrator** | `admin` | `Admin@12345` | Full access to question bank, student management, exams, and results |
-| **Student 1** | `student1` | `Student@123` | Roll No: `CS-2026-001`, Alex Turner |
-| **Student 2** | `student2` | `Student@123` | Roll No: `CS-2026-002`, Sarah Connor |
+| **Administrator** | `admin` | `Admin@12345` | Full access to question bank, student management, exams, audit logs, and results |
+| **Student 1** | `student1` | `Student@123` | Roll No: `CS-2026-001`, Alex Turner (Enrolled in Private Exam & Closed Exam Result) |
+| **Student 2** | `student2` | `Student@123` | Roll No: `CS-2026-002`, Sarah Connor (Enrolled in Private Exam) |
+| **Student 3** | `student3` | `Student@123` | Roll No: `EC-2026-003`, Rahul Sharma |
+| **Student 4** | `student4` | `Student@123` | Roll No: `EE-2026-004`, Priya Patel |
+| **Student 5** | `student5` | `Student@123` | Roll No: `ME-2026-005`, Amit Verma |
 
 *(Administrators can register unlimited new students directly inside the Admin portal).*
 
@@ -207,12 +221,12 @@ The application will launch in your browser at:
 
 ## 🧪 Automated Testing Suite
 
-The backend contains automated tests covering authentication, question bank management, exam scheduling, attempt lifecycle, answer persistence, deadline expiration, and automated scoring arithmetic.
+The backend contains automated tests covering authentication, question bank management, exam scheduling, attempt lifecycle, answer persistence, deadline expiration, automated scoring arithmetic, rate limiting, and the complete 14-step E2E portal lifecycle.
 
 To run the complete test suite:
 ```bash
 cd backend
-python -m pytest -v
+python -m pytest -v --cov=app
 ```
 
 Output:
@@ -223,6 +237,10 @@ tests/test_auth.py::test_login_nonexistent_user PASSED
 tests/test_auth.py::test_get_me_endpoint PASSED
 tests/test_auth.py::test_get_me_unauthorized PASSED
 tests/test_auth.py::test_student_cannot_access_admin_endpoints PASSED
+tests/test_core_enhancements.py::test_topic_crud_and_question_association PASSED
+tests/test_core_enhancements.py::test_private_exam_assignment_flow PASSED
+tests/test_core_enhancements.py::test_audit_log_generation PASSED
+tests/test_e2e_flow.py::test_complete_14_step_e2e_portal_flow PASSED
 tests/test_exam_engine_and_results.py::test_student_available_exams PASSED
 tests/test_exam_engine_and_results.py::test_exam_attempt_lifecycle_and_evaluation PASSED
 tests/test_examinations.py::test_create_examination PASSED
@@ -235,7 +253,7 @@ tests/test_students.py::test_create_duplicate_student_id_fails PASSED
 tests/test_students.py::test_search_and_list_students PASSED
 tests/test_students.py::test_update_student PASSED
 tests/test_students.py::test_deactivate_student PASSED
-======================== 18 passed in 5.88s ========================
+======================== 22 passed, 1 warning in 8.52s (69% Coverage) ========================
 ```
 
 ---

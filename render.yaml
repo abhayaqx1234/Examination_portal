@@ -1,5 +1,5 @@
 services:
-  # FastAPI Backend Web Service
+  # 1. FastAPI Backend Web Service
   - type: web
     name: exam-portal-backend
     env: python
@@ -12,7 +12,24 @@ services:
         sync: false
       - key: SECRET_KEY
         generateValue: true
+      - key: ENVIRONMENT
+        value: "production"
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
         value: "180"
       - key: ALLOWED_ORIGINS
         value: "*"
+
+  # 2. Streamlit Frontend Web Service (Optional single-host deployment on Render)
+  - type: web
+    name: exam-portal-frontend
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: pip install -r frontend/requirements.txt
+    startCommand: cd frontend && streamlit run app.py --server.port $PORT --server.headless true --server.enableCORS false
+    envVars:
+      - key: API_BASE_URL
+        fromService:
+          name: exam-portal-backend
+          type: web
+          property: host

@@ -20,6 +20,10 @@ def render():
     subjects_list = subjects_list or []
     sub_map = {f"{s['name']} ({s['code']})": s["id"] for s in subjects_list}
 
+    top_ok, top_res, _ = questions.get_topics()
+    topics_list = top_res.get("topics", []) if (top_ok and top_res) else []
+    top_map = {f"{t['name']} [{t.get('subject_name') or 'Sub'}]": t["id"] for t in topics_list}
+
     # TAB 1: ADD QUESTION
     with tab_add:
         st.subheader("Create Multiple Choice Question")
@@ -30,6 +34,13 @@ def render():
                 c1, c2 = st.columns(2)
                 with c1:
                     chosen_sub = st.selectbox("Subject *", list(sub_map.keys()))
+                    chosen_sub_id = sub_map[chosen_sub]
+                    sub_topics = [t for t in topics_list if t["subject_id"] == chosen_sub_id]
+                    sub_top_map = {"None": None}
+                    for st_item in sub_topics:
+                        sub_top_map[st_item["name"]] = st_item["id"]
+
+                    chosen_top_name = st.selectbox("Topic (under selected subject)", list(sub_top_map.keys()))
                     chosen_cat = st.selectbox("Category (optional)", ["None"] + list(cat_map.keys()))
                     diff = st.selectbox("Difficulty Level *", ["easy", "medium", "hard"], index=1)
                 with c2:
@@ -55,7 +66,8 @@ def render():
                         st.error("Please provide the question statement and all four options (A, B, C, D).")
                     else:
                         payload = {
-                            "subject_id": sub_map[chosen_sub],
+                            "subject_id": chosen_sub_id,
+                            "topic_id": sub_top_map[chosen_top_name],
                             "category_id": cat_map[chosen_cat] if chosen_cat != "None" else None,
                             "question_text": q_text.strip(),
                             "option_a": opt_a.strip(),
@@ -77,22 +89,31 @@ def render():
 
     # TAB 2: BROWSE QUESTIONS
     with tab_browse:
-        f_col1, f_col2, f_col3, f_col4 = st.columns([3, 3, 2, 3])
+        f_col1, f_col2, f_col3, f_col4, f_col5 = st.columns([3, 2, 2, 2, 3])
         with f_col1:
             filter_sub = st.selectbox("Filter Subject", ["All Subjects"] + list(sub_map.keys()))
         with f_col2:
             filter_cat = st.selectbox("Filter Category", ["All Categories"] + list(cat_map.keys()))
         with f_col3:
-            filter_diff = st.selectbox("Difficulty", ["All", "easy", "medium", "hard"])
+            filtered_sub_id = sub_map.get(filter_sub) if filter_sub != "All Subjects" else None
+            rel_topics = [t for t in topics_list if (t["subject_id"] == filtered_sub_id)] if filtered_sub_id else topics_list
+            rel_top_map = {"All Topics": None}
+            for rt in rel_topics:
+                rel_top_map[rt["name"]] = rt["id"]
+            filter_top = st.selectbox("Filter Topic", list(rel_top_map.keys()))
         with f_col4:
+            filter_diff = st.selectbox("Difficulty", ["All", "easy", "medium", "hard"])
+        with f_col5:
             search_kw = st.text_input("Search Questions", placeholder="Keywords in question text...")
 
         sub_id = sub_map.get(filter_sub) if filter_sub != "All Subjects" else None
         cat_id = cat_map.get(filter_cat) if filter_cat != "All Categories" else None
+        top_id = rel_top_map.get(filter_top)
         diff_val = filter_diff if filter_diff != "All" else None
 
         ok, q_res, err = questions.get_questions(
             subject_id=sub_id,
+            topic_id=top_id,
             category_id=cat_id,
             difficulty=diff_val,
             search=search_kw if search_kw else None,
@@ -114,7 +135,8 @@ def render():
 
         for q in q_list:
             diff_badge_class = "badge-success" if q["difficulty"] == "easy" else ("badge-warning" if q["difficulty"] == "medium" else "badge-danger")
-            with st.expander(f"Q#{q['id']} [{q['subject_name'] or 'General'}] {q['question_text'][:80]}..."):
+            top_tag = f" | {q['topic_name']}" if q.get("topic_name") else ""
+            with st.expander(f"Q#{q['id']} [{q['subject_name'] or 'General'}{top_tag}] {q['question_text'][:80]}..."):
                 st.markdown(f"**Full Statement:**\n> {q['question_text']}")
                 c_a, c_b = st.columns(2)
                 with c_a:
@@ -206,9 +228,9 @@ def render():
                     else:
                         st.error(f"Import failed: {err}")
 
-    # TAB 4: SUBJECTS & CATEGORIES
+    # TAB 4: TAXONOMIES: SUBJECTS, TOPICS & CATEGORIES
     with tab_taxonomies:
-        c_sub, c_cat = st.columns(2)
+        c_sub, c_top, c_cat = st.columns(3)
         with c_sub:
             st.subheader("Academic Subjects")
             with st.form("form_add_subject", clear_on_submit=True):
@@ -237,6 +259,35 @@ def render():
                 df_sub = pd.DataFrame(subjects_list)[["code", "name", "category_name"]]
                 df_sub.columns = ["Code", "Subject Name", "Category"]
                 st.dataframe(df_sub, use_container_width=True, hide_index=True)
+
+        with c_top:
+            st.subheader("Subject Topics")
+            with st.form("form_add_topic", clear_on_submit=True):
+                t_sub = st.selectbox("Parent Subject *", list(sub_map.keys()))
+                t_name = st.text_input("Topic Name *", placeholder="e.g. Deadlocks & Concurrency")
+                t_code = st.text_input("Topic Code", placeholder="e.g. OS-TOP-01")
+                t_desc = st.text_area("Topic Summary", placeholder="Optional notes...")
+                if st.form_submit_button("➕ Add Topic"):
+                    if not t_name:
+                        st.error("Topic name is required.")
+                    else:
+                        ok, _, err = questions.create_topic({
+                            "subject_id": sub_map[t_sub],
+                            "name": t_name.strip(),
+                            "code": t_code.strip() if t_code else None,
+                            "description": t_desc.strip() if t_desc else None
+                        })
+                        if ok:
+                            st.success(f"Topic '{t_name}' created under {t_sub}!")
+                            st.rerun()
+                        else:
+                            st.error(f"Failed: {err}")
+
+            st.write("**Existing Topics:**")
+            if topics_list:
+                df_top = pd.DataFrame(topics_list)[["name", "subject_name", "code"]]
+                df_top.columns = ["Topic Name", "Subject", "Code"]
+                st.dataframe(df_top, use_container_width=True, hide_index=True)
 
         with c_cat:
             st.subheader("Taxonomy Categories")

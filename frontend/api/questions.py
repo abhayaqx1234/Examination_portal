@@ -27,8 +27,22 @@ def delete_subject(subject_id: int):
     return api_request("DELETE", f"/subjects/{subject_id}")
 
 
+def get_topics(subject_id: Optional[int] = None):
+    params = {"subject_id": subject_id} if subject_id else None
+    return api_request("GET", "/topics/", params=params)
+
+
+def create_topic(data: dict):
+    return api_request("POST", "/topics/", json=data)
+
+
+def delete_topic(topic_id: int):
+    return api_request("DELETE", f"/topics/{topic_id}")
+
+
 def get_questions(
     subject_id: Optional[int] = None,
+    topic_id: Optional[int] = None,
     category_id: Optional[int] = None,
     difficulty: Optional[str] = None,
     search: Optional[str] = None,
@@ -39,6 +53,8 @@ def get_questions(
     params: Dict[str, Any] = {"skip": skip, "limit": limit}
     if subject_id:
         params["subject_id"] = subject_id
+    if topic_id:
+        params["topic_id"] = topic_id
     if category_id:
         params["category_id"] = category_id
     if difficulty:

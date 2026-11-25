@@ -17,4 +17,5 @@ class Student(Base):
     # Relationships
     user = relationship("User", back_populates="student_profile")
     attempts = relationship("ExaminationAttempt", back_populates="student", cascade="all, delete-orphan")
+    assignments = relationship("ExamAssignment", back_populates="student", cascade="all, delete-orphan")
     results = relationship("Result", back_populates="student", cascade="all, delete-orphan")

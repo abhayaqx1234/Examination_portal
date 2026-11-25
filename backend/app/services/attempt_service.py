@@ -38,6 +38,15 @@ def start_or_resume_exam(
             detail="This examination is currently not active or published."
         )
 
+    # Check if student is assigned when exam is private
+    if exam.is_assigned_only:
+        is_assigned = any(a.student_id == student_id for a in exam.assignments)
+        if not is_assigned:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You have not been assigned to this private examination."
+            )
+
     # Check exam scheduling window
     exam_start = exam.start_time if exam.start_time.tzinfo else exam.start_time.replace(tzinfo=timezone.utc)
     exam_end = exam.end_time if exam.end_time.tzinfo else exam.end_time.replace(tzinfo=timezone.utc)
@@ -117,6 +126,7 @@ def start_or_resume_exam(
                 marks=eq.marks,
                 negative_marks=eq.negative_marks,
                 difficulty=q.difficulty,
+                topic_name=q.topic.name if q.topic else None,
                 question_order=eq.question_order
             )
         )
@@ -274,3 +284,30 @@ def submit_exam(
         result_available=can_view,
         result_id=result.id
     )
+
+
+def sweep_expired_attempts(db: Session) -> int:
+    """
+    Finds all 'in_progress' attempts that have surpassed their server deadline,
+    automatically marks them as 'timed_out', commits and evaluates them.
+    Returns the count of swept attempts.
+    """
+    now = datetime.now(timezone.utc)
+    in_progress_attempts = db.query(ExaminationAttempt).filter(
+        ExaminationAttempt.status == "in_progress"
+    ).all()
+
+    count = 0
+    for att in in_progress_attempts:
+        dl = att.server_deadline if att.server_deadline.tzinfo else att.server_deadline.replace(tzinfo=timezone.utc)
+        if now > dl:
+            try:
+                att.status = "timed_out"
+                att.submitted_at = now
+                db.commit()
+                evaluate_attempt(db, att)
+                count += 1
+            except Exception:
+                db.rollback()
+
+    return count

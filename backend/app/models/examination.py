@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, Float, Boolean, DateTime, ForeignKey, UniqueConstraint, func
+from sqlalchemy import Column, Integer, String, Text, Float, Boolean, DateTime, ForeignKey, UniqueConstraint, func, text
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -19,6 +19,7 @@ class Examination(Base):
     end_time = Column(DateTime(timezone=True), nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
     is_published = Column(Boolean, default=False, nullable=False)
+    is_assigned_only = Column(Boolean, default=False, server_default=text('0'), nullable=False)
     shuffle_questions = Column(Boolean, default=False, nullable=False)
     result_release_policy = Column(String(20), default="immediate", nullable=False)  # 'immediate', 'after_exam_end', 'manual'
     created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
@@ -35,6 +36,7 @@ class Examination(Base):
         order_by="ExaminationQuestion.question_order"
     )
     attempts = relationship("ExaminationAttempt", back_populates="examination", cascade="all, delete-orphan")
+    assignments = relationship("ExamAssignment", back_populates="examination", cascade="all, delete-orphan")
     results = relationship("Result", back_populates="examination", cascade="all, delete-orphan")
 
 

@@ -32,6 +32,7 @@ def create_question(
 @router.get("/", response_model=QuestionListResponse, summary="List & filter questions (Admin only)")
 def list_questions(
     subject_id: Optional[int] = Query(None, description="Filter by subject ID"),
+    topic_id: Optional[int] = Query(None, description="Filter by topic ID"),
     category_id: Optional[int] = Query(None, description="Filter by category ID"),
     difficulty: Optional[str] = Query(None, description="Filter by difficulty (easy, medium, hard)"),
     search: Optional[str] = Query(None, description="Search keyword in question text"),
@@ -47,6 +48,7 @@ def list_questions(
     questions, total = question_service.get_questions(
         db,
         subject_id=subject_id,
+        topic_id=topic_id,
         category_id=category_id,
         difficulty=difficulty,
         search=search,

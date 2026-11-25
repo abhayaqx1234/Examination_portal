@@ -6,6 +6,8 @@ from fastapi import HTTPException, status
 from app.models.examination import Examination, ExaminationQuestion
 from app.models.question import Question
 from app.models.attempt import ExaminationAttempt
+from app.models.student import Student
+from app.models.assignment import ExamAssignment
 from app.models.subject import Subject
 from app.models.category import Category
 from app.schemas.examination import (
@@ -15,6 +17,7 @@ from app.schemas.examination import (
     ExamQuestionDetail,
     ExaminationStudentCard
 )
+from app.schemas.assignment import ExamAssignmentResponse
 
 
 def _sync_exam_questions(db: Session, exam: Examination, question_ids: List[int] = None, question_items = None):
@@ -85,6 +88,7 @@ def create_examination(db: Session, exam_in: ExaminationCreate, creator_id: int)
         end_time=exam_in.end_time,
         is_active=True,
         is_published=False,
+        is_assigned_only=exam_in.is_assigned_only,
         shuffle_questions=exam_in.shuffle_questions,
         result_release_policy=exam_in.result_release_policy,
         created_by=creator_id
@@ -152,6 +156,7 @@ def get_examinations(
                 end_time=exam.end_time,
                 is_active=exam.is_active,
                 is_published=exam.is_published,
+                is_assigned_only=exam.is_assigned_only,
                 shuffle_questions=exam.shuffle_questions,
                 result_release_policy=exam.result_release_policy,
                 question_count=len(exam.exam_questions),
@@ -205,6 +210,7 @@ def get_examination_by_id(db: Session, exam_id: int) -> ExaminationAdminResponse
         end_time=exam.end_time,
         is_active=exam.is_active,
         is_published=exam.is_published,
+        is_assigned_only=exam.is_assigned_only,
         shuffle_questions=exam.shuffle_questions,
         result_release_policy=exam.result_release_policy,
         question_count=len(question_details),
@@ -247,6 +253,8 @@ def update_examination(db: Session, exam_id: int, exam_update: ExaminationUpdate
         exam.is_active = exam_update.is_active
     if exam_update.is_published is not None:
         exam.is_published = exam_update.is_published
+    if exam_update.is_assigned_only is not None:
+        exam.is_assigned_only = exam_update.is_assigned_only
     if exam_update.shuffle_questions is not None:
         exam.shuffle_questions = exam_update.shuffle_questions
     if exam_update.result_release_policy is not None:
@@ -311,6 +319,12 @@ def get_student_available_exams(db: Session, student_id: int) -> List[Examinatio
 
     cards = []
     for exam in exams:
+        # If exam is restricted to assigned students only, verify enrollment
+        if exam.is_assigned_only:
+            is_assigned = any(a.student_id == student_id for a in exam.assignments)
+            if not is_assigned:
+                continue
+
         # Check student attempt
         attempt = db.query(ExaminationAttempt).filter(
             ExaminationAttempt.examination_id == exam.id,
@@ -339,6 +353,7 @@ def get_student_available_exams(db: Session, student_id: int) -> List[Examinatio
                 pass_percentage=exam.pass_percentage,
                 start_time=exam.start_time,
                 end_time=exam.end_time,
+                is_assigned_only=exam.is_assigned_only,
                 question_count=len(exam.exam_questions),
                 is_available=is_in_window and (attempt_status is None or attempt_status == "in_progress"),
                 attempt_status=attempt_status,
@@ -348,3 +363,65 @@ def get_student_available_exams(db: Session, student_id: int) -> List[Examinatio
         )
 
     return cards
+
+
+def assign_students_to_exam(db: Session, exam_id: int, student_ids: List[int]) -> int:
+    """Enrolls one or more students into a specific examination."""
+    exam = db.query(Examination).filter(Examination.id == exam_id).first()
+    if not exam:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Examination not found.")
+
+    count = 0
+    for sid in student_ids:
+        student = db.query(Student).filter(Student.id == sid).first()
+        if not student:
+            continue
+        existing = db.query(ExamAssignment).filter(
+            ExamAssignment.examination_id == exam.id,
+            ExamAssignment.student_id == student.id
+        ).first()
+        if not existing:
+            assignment = ExamAssignment(examination_id=exam.id, student_id=student.id)
+            db.add(assignment)
+            count += 1
+
+    db.commit()
+    return count
+
+
+def unassign_student_from_exam(db: Session, exam_id: int, student_id: int) -> None:
+    """Removes a student assignment from an examination."""
+    assignment = db.query(ExamAssignment).filter(
+        ExamAssignment.examination_id == exam_id,
+        ExamAssignment.student_id == student_id
+    ).first()
+    if not assignment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student assignment not found.")
+    db.delete(assignment)
+    db.commit()
+
+
+def get_exam_assignments(db: Session, exam_id: int) -> List[ExamAssignmentResponse]:
+    """Retrieves all students assigned to an examination."""
+    exam = db.query(Examination).filter(Examination.id == exam_id).first()
+    if not exam:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Examination not found.")
+
+    assignments = db.query(ExamAssignment).filter(ExamAssignment.examination_id == exam_id).all()
+    results = []
+    for a in assignments:
+        st = a.student
+        user = st.user if st else None
+        results.append(
+            ExamAssignmentResponse(
+                id=a.id,
+                examination_id=a.examination_id,
+                student_id=a.student_id,
+                student_name=st.full_name if st else "Unknown",
+                student_email=user.email if user else "",
+                student_username=user.username if user else "",
+                student_id_code=st.student_id if st else "",
+                assigned_at=a.assigned_at
+            )
+        )
+    return results

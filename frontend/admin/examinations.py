@@ -1,7 +1,7 @@
 from datetime import datetime, timezone, timedelta
 import streamlit as st
 import pandas as pd
-from api import exams, questions
+from api import exams, questions, students
 
 
 def render():
@@ -18,6 +18,11 @@ def render():
     _, subjects_list, _ = questions.get_subjects()
     subjects_list = subjects_list or []
     sub_map = {f"{s['name']} ({s['code']})": s["id"] for s in subjects_list}
+
+    # Fetch students for assignment
+    _, std_data, _ = students.get_students(limit=200)
+    all_students = std_data.get("students", []) if std_data else []
+    student_selector_map = {f"{s['full_name']} ({s['student_id']}) - {s['username']}": s["id"] for s in all_students}
 
     # Fetch question bank
     _, q_data, _ = questions.get_questions(limit=200)
@@ -62,6 +67,7 @@ def render():
                     }[x]
                 )
                 shuffle = st.checkbox("Shuffle Questions for each candidate", value=True)
+                is_priv = st.checkbox("Private Exam (Enrolled / Assigned Candidates Only)", value=False, help="When checked, only students explicitly enrolled in the Assignments tab can see and attempt this exam.")
 
             st.write("---")
             st.subheader("Select Questions from Bank")
@@ -101,6 +107,7 @@ def render():
                             "pass_percentage": pass_pct,
                             "start_time": dt_start.isoformat(),
                             "end_time": dt_end.isoformat(),
+                            "is_assigned_only": is_priv,
                             "shuffle_questions": shuffle,
                             "result_release_policy": release_policy,
                             "question_ids": q_ids
@@ -131,9 +138,10 @@ def render():
         for exam_item in exam_list:
             is_pub = exam_item["is_published"]
             status_badge = "<span class='badge badge-success'>PUBLISHED</span>" if is_pub else "<span class='badge badge-warning'>DRAFT</span>"
+            priv_badge = "<span class='badge badge-danger'>🔒 ENROLLED ONLY</span>" if exam_item.get("is_assigned_only") else "<span class='badge badge-info'>🌐 PUBLIC</span>"
             
             with st.expander(f"{exam_item['title']} ({exam_item['code']}) — {exam_item['duration_minutes']} Mins"):
-                st.markdown(f"**Status:** {status_badge}", unsafe_allow_html=True)
+                st.markdown(f"**Status:** {status_badge} &nbsp; {priv_badge}", unsafe_allow_html=True)
                 st.write(f"**Subject:** {exam_item['subject_name'] or 'All'} &nbsp; | &nbsp; **Category:** {exam_item['category_name'] or 'General'}")
                 st.write(f"**Schedule Window:** `{exam_item['start_time'][:16].replace('T', ' ')}` to `{exam_item['end_time'][:16].replace('T', ' ')} UTC`")
                 st.write(f"**Questions:** {exam_item['question_count']} &nbsp; | &nbsp; **Total Marks:** {exam_item['total_marks']} &nbsp; | &nbsp; **Pass Criteria:** {exam_item['pass_percentage']}%")
@@ -167,3 +175,41 @@ def render():
                             st.rerun()
                         else:
                             st.error(f"Action failed: {d_err}")
+
+                # Student Enrollments / Assignments Section
+                with st.expander(f"👥 Manage Candidate Enrollments (Exam #{exam_item['id']})"):
+                    st.write("Enroll specific candidates who are permitted to attempt this examination.")
+                    
+                    # Fetch current assignments
+                    a_ok, a_list, a_err = exams.get_exam_assignments(exam_item['id'])
+                    enrolled_students = a_list or []
+
+                    if enrolled_students:
+                        st.write(f"**Currently Enrolled ({len(enrolled_students)} candidates):**")
+                        df_enroll = pd.DataFrame(enrolled_students)[["student_id_code", "student_name", "student_email", "assigned_at"]]
+                        df_enroll.columns = ["Roll No / ID", "Candidate Name", "Email", "Enrolled At"]
+                        st.dataframe(df_enroll, use_container_width=True, hide_index=True)
+                    else:
+                        st.info("No candidates enrolled yet. If the exam is marked 'Private / Enrolled Only', candidates will not be able to access it until enrolled here.")
+
+                    # Add new enrollment form
+                    with st.form(f"form_enroll_{exam_item['id']}", clear_on_submit=True):
+                        assigned_ids = [s["student_id"] for s in enrolled_students]
+                        available_to_enroll = {k: v for k, v in student_selector_map.items() if v not in assigned_ids}
+                        
+                        selected_candidates = st.multiselect(
+                            "Select Candidates to Enroll",
+                            options=list(available_to_enroll.keys()),
+                            placeholder="Choose one or more students..."
+                        )
+                        if st.form_submit_button("➕ Enroll Selected Candidates"):
+                            if not selected_candidates:
+                                st.error("Please select at least one candidate to enroll.")
+                            else:
+                                target_sids = [available_to_enroll[k] for k in selected_candidates]
+                                en_ok, _, en_err = exams.assign_students_to_exam(exam_item['id'], target_sids)
+                                if en_ok:
+                                    st.success(f"Enrolled {len(target_sids)} candidate(s) successfully!")
+                                    st.rerun()
+                                else:
+                                    st.error(f"Enrollment failed: {en_err}")

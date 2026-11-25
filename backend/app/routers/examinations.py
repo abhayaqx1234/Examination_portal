@@ -10,6 +10,7 @@ from app.schemas.examination import (
     ExaminationAdminResponse,
     ExaminationStudentCard
 )
+from app.schemas.assignment import ExamAssignRequest, ExamAssignmentResponse
 from app.services import exam_service
 
 router = APIRouter(prefix="/examinations", tags=["Examination Management"])
@@ -114,3 +115,43 @@ def delete_examination(
     Deletes examination or deactivates it if student attempts exist.
     """
     return exam_service.delete_examination(db, exam_id)
+
+
+@router.post("/{exam_id}/assign", summary="Assign students to examination (Admin only)")
+def assign_students(
+    exam_id: int,
+    assignment_in: ExamAssignRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin)
+):
+    """
+    Assigns one or more students to a specific examination.
+    """
+    count = exam_service.assign_students_to_exam(db, exam_id, assignment_in.student_ids)
+    return {"message": f"Successfully enrolled {count} student(s) to examination ID {exam_id}."}
+
+
+@router.get("/{exam_id}/assignments", response_model=List[ExamAssignmentResponse], summary="List assigned students (Admin only)")
+def list_exam_assignments(
+    exam_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin)
+):
+    """
+    Lists all students explicitly assigned to an examination.
+    """
+    return exam_service.get_exam_assignments(db, exam_id)
+
+
+@router.delete("/{exam_id}/assign/{student_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Remove student assignment (Admin only)")
+def unassign_student(
+    exam_id: int,
+    student_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin)
+):
+    """
+    Removes a student assignment from an examination.
+    """
+    exam_service.unassign_student_from_exam(db, exam_id, student_id)
+    return None

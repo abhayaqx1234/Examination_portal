@@ -8,6 +8,7 @@ class Question(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     subject_id = Column(Integer, ForeignKey("subjects.id", ondelete="RESTRICT"), nullable=False, index=True)
+    topic_id = Column(Integer, ForeignKey("topics.id", ondelete="SET NULL"), nullable=True, index=True)
     category_id = Column(Integer, ForeignKey("categories.id", ondelete="SET NULL"), nullable=True, index=True)
     question_text = Column(Text, nullable=False)
     option_a = Column(Text, nullable=False)
@@ -26,6 +27,7 @@ class Question(Base):
 
     # Relationships
     subject = relationship("Subject", back_populates="questions")
+    topic = relationship("Topic", back_populates="questions")
     category = relationship("Category", back_populates="questions")
     examination_links = relationship("ExaminationQuestion", back_populates="question")
     answers = relationship("StudentAnswer", back_populates="question")

@@ -15,5 +15,6 @@ class Subject(Base):
 
     # Relationships
     category = relationship("Category", back_populates="subjects")
+    topics = relationship("Topic", back_populates="subject", cascade="all, delete-orphan")
     questions = relationship("Question", back_populates="subject")
     examinations = relationship("Examination", back_populates="subject")

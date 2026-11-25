@@ -116,3 +116,13 @@ def get_attempt_status(
         "remaining_seconds": remaining_secs,
         "is_expired": now > deadline
     }
+
+
+@router.post("/sweep-expired", summary="Trigger auto-finalization of expired attempts")
+def sweep_expired_attempts(db: Session = Depends(get_db)):
+    """
+    Evaluates and auto-submits any active attempts whose server deadline has passed.
+    Can be called periodically by scheduled task or admin.
+    """
+    count = attempt_service.sweep_expired_attempts(db)
+    return {"message": f"Successfully finalized {count} expired attempt(s).", "count": count}

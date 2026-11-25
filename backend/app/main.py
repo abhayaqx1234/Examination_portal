@@ -2,8 +2,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.database import engine, Base
+from app.database import engine, Base, SessionLocal
 from app.utils.seed_admin import seed_admin_user
+from app.services.attempt_service import sweep_expired_attempts
 import app.models  # Ensure all models are registered
 
 # Import routers
@@ -13,10 +14,12 @@ from app.routers import (
     students,
     categories,
     subjects,
+    topics,
     questions,
     examinations,
     attempts,
-    results
+    results,
+    audit
 )
 
 
@@ -26,6 +29,12 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     # Seed default administrator if not present
     seed_admin_user()
+    # Sweep expired attempts on boot
+    db = SessionLocal()
+    try:
+        sweep_expired_attempts(db)
+    finally:
+        db.close()
     yield
 
 
@@ -54,10 +63,12 @@ app.include_router(auth.router, prefix=api_prefix)
 app.include_router(students.router, prefix=api_prefix)
 app.include_router(categories.router, prefix=api_prefix)
 app.include_router(subjects.router, prefix=api_prefix)
+app.include_router(topics.router, prefix=api_prefix)
 app.include_router(questions.router, prefix=api_prefix)
 app.include_router(examinations.router, prefix=api_prefix)
 app.include_router(attempts.router, prefix=api_prefix)
 app.include_router(results.router, prefix=api_prefix)
+app.include_router(audit.router, prefix=api_prefix)
 
 
 @app.get("/", summary="Root API health and discovery endpoint")
