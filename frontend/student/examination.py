@@ -170,15 +170,29 @@ def render():
     col_left, col_right = st.columns([68, 32])
 
     with col_left:
-        # Question header
-        diff = curr_q.get("difficulty", "medium").capitalize()
-        topic_info = f"&nbsp;|&nbsp; **Topic:** `{curr_q.get('topic_name')}`" if curr_q.get("topic_name") else ""
-        st.markdown(f"#### Question {curr_idx + 1} of {total_questions} &nbsp; <span style='font-size:14px; font-weight:normal; color:#64748B;'>({diff} {topic_info})</span>", unsafe_allow_html=True)
-        st.caption(f"Scoring: `+{q_marks}` for correct option &nbsp;|&nbsp; `-{q_neg}` penalty for incorrect option")
+        # Question header with modern badge pills
+        diff = curr_q.get("difficulty", "medium").lower()
+        diff_badge = {"easy": "badge-success", "medium": "badge-warning", "hard": "badge-danger"}.get(diff, "badge-neutral")
+        topic_chip = f"<span class='badge badge-primary'>📌 {curr_q.get('topic_name')}</span>" if curr_q.get('topic_name') else ""
+
+        st.markdown(f"""
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+            <div>
+                <span style="font-size: 20px; font-weight: 800; color: #0F172A;">Question {curr_idx + 1}</span>
+                <span style="font-size: 14px; font-weight: 500; color: #64748B;"> / {total_questions}</span>
+            </div>
+            <div style="display: flex; gap: 6px;">
+                {topic_chip}
+                <span class='badge {diff_badge}'>🎯 {diff.capitalize()}</span>
+                <span class='badge badge-info'>+{q_marks} Marks</span>
+                <span class='badge badge-danger'>-{q_neg} Penalty</span>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
 
         # Question Statement Box
         st.markdown(f"""
-        <div style="background-color: #F8FAFC; border-left: 4px solid #2563EB; padding: 18px; border-radius: 6px; margin: 12px 0 20px 0; font-size: 16px; font-weight: 500; line-height: 1.6; color: #1E293B; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+        <div class="question-statement-box">
             {curr_q['question_text']}
         </div>
         """, unsafe_allow_html=True)

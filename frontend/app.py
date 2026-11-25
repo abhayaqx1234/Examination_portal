@@ -34,28 +34,30 @@ apply_custom_styles()
 
 
 def render_login():
-    """Renders professional dual-role login interface."""
+    """Renders a sleek, modern dual-role authentication interface."""
     st.write("")
-    st.write("")
-    col_l, col_center, col_r = st.columns([2, 5, 2])
+    col_l, col_center, col_r = st.columns([1.8, 5.4, 1.8])
 
     with col_center:
-        st.markdown(f"""
-        <div style="text-align: center; margin-bottom: 25px;">
-            <h1 style="color: #1E3A8A; font-weight: 800; font-size: 32px; margin-bottom: 5px;">ApexExam Portal</h1>
-            <p style="color: #64748B; font-size: 15px;">Next-Generation Online Examination & Question Bank Management System</p>
+        st.markdown("""
+        <div style="text-align: center; margin-bottom: 24px;">
+            <div style="display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; border-radius: 16px; background: linear-gradient(135deg, #1E3A8A, #2563EB); color: white; font-size: 28px; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3); margin-bottom: 12px;">
+                ⚡
+            </div>
+            <h1 style="color: #0F172A; font-weight: 800; font-size: 32px; margin: 0 0 6px 0; letter-spacing: -0.7px;">ApexExam Portal</h1>
+            <p style="color: #64748B; font-size: 15px; margin: 0; font-weight: 500;">Enterprise Online Examination & Question Bank System</p>
         </div>
         """, unsafe_allow_html=True)
 
         with st.container(border=True):
-            tab_login, tab_demo = st.tabs(["🔐 Sign In to Portal", "ℹ️ Demo Credentials"])
+            tab_login, tab_demo = st.tabs(["🔐 Sign In to Portal", "📋 Demo Credentials"])
 
             with tab_login:
                 with st.form("form_login"):
-                    identifier = st.text_input("Username or Email Address", placeholder="Enter your username or email")
+                    identifier = st.text_input("Username or Email Address", placeholder="e.g. admin or student1")
                     password = st.text_input("Password", type="password", placeholder="Enter your secure password")
-                    
-                    st.write("")
+
+                    st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
                     submit_btn = st.form_submit_button("🚀 Authenticate & Access Portal", use_container_width=True, type="primary")
 
                     if submit_btn:
@@ -80,15 +82,26 @@ def render_login():
 
             with tab_demo:
                 st.markdown("""
-                **Default Seeded Administrator:**
-                - Username: `admin`
-                - Password: `Admin@12345`
-                
-                **To log in as Student:**
-                - Create student accounts from the Admin panel under **Student Management**, or use test accounts.
-                """)
+                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;">
+                    <div style="font-size: 12px; font-weight: 700; color: #1E40AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">🏛️ Administrator Access</div>
+                    <div style="font-size: 13px; color: #334155;"><b>Username:</b> <code>admin</code> &nbsp;|&nbsp; <b>Password:</b> <code>Admin@12345</code></div>
+                </div>
 
-        st.caption("College Minor Project | FastAPI + PostgreSQL + Streamlit Architecture")
+                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 16px;">
+                    <div style="font-size: 12px; font-weight: 700; color: #065F46; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">🎓 Candidate / Student Access</div>
+                    <div style="font-size: 13px; color: #334155; line-height: 1.6;">
+                        • <b>Alex Turner:</b> <code>student1</code> / <code>Student@123</code> (Enrolled in all tests)<br>
+                        • <b>Sarah Connor:</b> <code>student2</code> / <code>Student@123</code><br>
+                        • <b>Rahul Sharma:</b> <code>student3</code> / <code>Student@123</code> (Non-enrolled)
+                    </div>
+                </div>
+                """, unsafe_allow_html=True)
+
+        st.markdown("""
+        <div style="text-align: center; color: #94A3B8; font-size: 12px; margin-top: 18px;">
+            🔒 256-Bit JWT Signed Authentication &nbsp;•&nbsp; Server-Enforced Timeouts &nbsp;•&nbsp; FastAPI + PostgreSQL
+        </div>
+        """, unsafe_allow_html=True)
 
 
 def main():

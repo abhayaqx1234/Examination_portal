@@ -41,17 +41,21 @@ def render():
     # Summary Hero Banner
     is_passed = res_detail.get("is_passed", False)
     status_str = "PASSED" if is_passed else "FAILED"
+    status_badge_class = "badge-success" if is_passed else "badge-danger"
     status_color = "#10B981" if is_passed else "#EF4444"
-    bg_color = "#ECFDF5" if is_passed else "#FEF2F2"
+    bg_gradient = "linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%)" if is_passed else "linear-gradient(135deg, #FEF2F2 0%, #FEE2E2 100%)"
+    border_color = "#A7F3D0" if is_passed else "#FECACA"
 
     st.markdown(f"""
-    <div style="background-color: {bg_color}; border: 2px solid {status_color}; border-radius: 10px; padding: 25px; margin-bottom: 25px; text-align: center;">
-        <h2 style="color: {status_color}; margin: 0;">FINAL STATUS: {status_str}</h2>
-        <div style="font-size: 36px; font-weight: 800; color: #1E3A8A; margin: 10px 0;">
-            {res_detail.get('obtained_marks', 0.0)} <span style="font-size: 20px; font-weight: 500; color: #64748B;">/ {res_detail.get('total_marks', 0.0)} Marks</span>
+    <div style="background: {bg_gradient}; border: 1.5px solid {border_color}; border-radius: 14px; padding: 26px 20px; margin-bottom: 24px; text-align: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+        <div style="margin-bottom: 8px;">
+            <span class='badge {status_badge_class}' style='font-size: 14px; padding: 6px 14px;'>● {status_str}</span>
         </div>
-        <div style="font-size: 18px; font-weight: 600; color: #334155;">
-            Score Percentage: <b>{res_detail.get('percentage', 0.0)}%</b> (Passing Criteria: {res_detail.get('pass_percentage', 40.0)}%)
+        <div style="font-size: 42px; font-weight: 800; color: #0F172A; margin: 4px 0;">
+            {res_detail.get('obtained_marks', 0.0)} <span style="font-size: 22px; font-weight: 500; color: #64748B;">/ {res_detail.get('total_marks', 0.0)} Marks</span>
+        </div>
+        <div style="font-size: 16px; font-weight: 600; color: #334155;">
+            Score: <span style="color: {status_color};"><b>{res_detail.get('percentage', 0.0)}%</b></span> &nbsp;•&nbsp; Passing Requirement: <b>{res_detail.get('pass_percentage', 40.0)}%</b>
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -60,30 +64,34 @@ def render():
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         st.markdown(f"""
-        <div class="metric-card">
+        <div class="metric-card metric-card-top-blue">
             <div class="metric-label">Total Questions</div>
             <div class="metric-value">{res_detail.get('total_questions', 0)}</div>
+            <div class="metric-subtext">Assigned in paper</div>
         </div>
         """, unsafe_allow_html=True)
     with c2:
         st.markdown(f"""
-        <div class="metric-card">
+        <div class="metric-card metric-card-top-green">
             <div class="metric-label">Correct Answers</div>
             <div class="metric-value" style="color: #10B981;">{res_detail.get('correct_answers', 0)}</div>
+            <div class="metric-subtext">Positive marks awarded</div>
         </div>
         """, unsafe_allow_html=True)
     with c3:
         st.markdown(f"""
-        <div class="metric-card">
+        <div class="metric-card metric-card-top-indigo" style="border-top-color: #EF4444;">
             <div class="metric-label">Incorrect Answers</div>
             <div class="metric-value" style="color: #EF4444;">{res_detail.get('incorrect_answers', 0)}</div>
+            <div class="metric-subtext">Negative penalty applied</div>
         </div>
         """, unsafe_allow_html=True)
     with c4:
         st.markdown(f"""
-        <div class="metric-card">
+        <div class="metric-card metric-card-top-amber">
             <div class="metric-label">Unattempted</div>
             <div class="metric-value" style="color: #64748B;">{res_detail.get('unattempted_questions', 0)}</div>
+            <div class="metric-subtext">Zero score impact</div>
         </div>
         """, unsafe_allow_html=True)
 

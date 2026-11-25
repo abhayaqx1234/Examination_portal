@@ -26,30 +26,34 @@ def render():
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         st.markdown(f"""
-        <div class="metric-card">
+        <div class="metric-card metric-card-top-blue">
             <div class="metric-label">Enrolled Students</div>
             <div class="metric-value">{stats.get('total_students', 0)}</div>
+            <div class="metric-subtext">Active portal accounts</div>
         </div>
         """, unsafe_allow_html=True)
     with c2:
         st.markdown(f"""
-        <div class="metric-card">
+        <div class="metric-card metric-card-top-green">
             <div class="metric-label">Question Bank Size</div>
             <div class="metric-value">{stats.get('total_questions', 0)}</div>
+            <div class="metric-subtext">Taxonomized questions</div>
         </div>
         """, unsafe_allow_html=True)
     with c3:
         st.markdown(f"""
-        <div class="metric-card">
-            <div class="metric-label">Total Exams</div>
-            <div class="metric-value">{stats.get('total_examinations', 0)} ({stats.get('active_examinations', 0)} Active)</div>
+        <div class="metric-card metric-card-top-indigo">
+            <div class="metric-label">Scheduled Exams</div>
+            <div class="metric-value">{stats.get('total_examinations', 0)}</div>
+            <div class="metric-subtext">{stats.get('active_examinations', 0)} currently live</div>
         </div>
         """, unsafe_allow_html=True)
     with c4:
         st.markdown(f"""
-        <div class="metric-card">
+        <div class="metric-card metric-card-top-amber">
             <div class="metric-label">Pass Rate</div>
             <div class="metric-value">{stats.get('overall_pass_rate', 0.0)}%</div>
+            <div class="metric-subtext">Cumulative average</div>
         </div>
         """, unsafe_allow_html=True)
 

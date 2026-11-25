@@ -44,30 +44,34 @@ def render():
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         st.markdown(f"""
-        <div class="metric-card">
+        <div class="metric-card metric-card-top-blue">
             <div class="metric-label">Total Submissions</div>
             <div class="metric-value">{total_attempts}</div>
+            <div class="metric-subtext">Completed attempts</div>
         </div>
         """, unsafe_allow_html=True)
     with c2:
         st.markdown(f"""
-        <div class="metric-card">
+        <div class="metric-card metric-card-top-green">
             <div class="metric-label">Pass Percentage</div>
             <div class="metric-value">{summary.get('pass_percentage', 0.0)}%</div>
+            <div class="metric-subtext">Met passing mark threshold</div>
         </div>
         """, unsafe_allow_html=True)
     with c3:
         st.markdown(f"""
-        <div class="metric-card">
+        <div class="metric-card metric-card-top-indigo">
             <div class="metric-label">Average Score</div>
             <div class="metric-value">{summary.get('average_score', 0.0)}</div>
+            <div class="metric-subtext">Cohort mean marks</div>
         </div>
         """, unsafe_allow_html=True)
     with c4:
         st.markdown(f"""
-        <div class="metric-card">
+        <div class="metric-card metric-card-top-amber">
             <div class="metric-label">Highest Score</div>
             <div class="metric-value">{summary.get('highest_score', 0.0)}</div>
+            <div class="metric-subtext">Top candidate performance</div>
         </div>
         """, unsafe_allow_html=True)
 

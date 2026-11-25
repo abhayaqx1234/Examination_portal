@@ -22,18 +22,28 @@ def render():
                 with st.container(border=True):
                     c_info, c_action = st.columns([7, 3])
                     with c_info:
-                        st.markdown(f"### {exam['title']} (`{exam['code']}`)")
-                        st.write(f"📚 **Subject:** {exam['subject_name'] or 'General'} &nbsp; | &nbsp; **Category:** {exam['category_name'] or 'Core'}")
-                        st.write(f"⏱️ **Duration:** {exam['duration_minutes']} Minutes &nbsp; | &nbsp; 🎯 **Marks:** {exam['total_marks']} &nbsp; | &nbsp; ❓ **Questions:** {exam['question_count']}")
-                        st.caption(f"Valid from `{exam['start_time'][:16].replace('T', ' ')}` to `{exam['end_time'][:16].replace('T', ' ')} UTC`")
+                        st.markdown(f"""
+                        <div style="margin-bottom: 6px;">
+                            <span style="font-size: 20px; font-weight: 700; color: #0F172A;">{exam['title']}</span>
+                            &nbsp;<span class="badge badge-neutral"><code>{exam['code']}</code></span>
+                        </div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px 0;">
+                            <span class="badge badge-primary">📚 {exam['subject_name'] or 'General'}</span>
+                            <span class="badge badge-neutral">🏷️ {exam['category_name'] or 'Core'}</span>
+                            <span class="badge badge-info">⏱️ {exam['duration_minutes']} Mins</span>
+                            <span class="badge badge-warning">🎯 {exam['total_marks']} Marks</span>
+                            <span class="badge badge-neutral">❓ {exam['question_count']} Questions</span>
+                        </div>
+                        """, unsafe_allow_html=True)
+                        st.caption(f"📅 Testing Window: `{exam['start_time'][:16].replace('T', ' ')}` to `{exam['end_time'][:16].replace('T', ' ')} UTC`")
                         
-                        with st.expander("📖 Examination Instructions"):
+                        with st.expander("📖 View Candidate Guidelines & Scoring Rules"):
                             st.markdown(f"""
-                            - **Duration:** The countdown timer begins as soon as you click Start.
-                            - **Auto-Submission:** The exam will automatically submit when the server deadline expires.
-                            - **Answer Persistence:** Your chosen options are saved immediately to the server.
-                            - **Navigation:** You can navigate freely between questions using the Question Palette.
-                            - **Mark for Review:** Flag questions if you wish to revisit them before final submission.
+                            - **Server Timer:** The authoritative countdown timer begins as soon as you click **Give Exam**.
+                            - **Automatic Submission:** Upon expiration of the server deadline, the attempt will automatically finalize and submit.
+                            - **Answer Persistence:** Chosen options are persisted immediately on the database server.
+                            - **Question Palette:** Freely skip, answer, and flag questions for later review using the palette.
+                            - **Integrity Policy:** Tab switching or page refresh retains your answers; do not close your browser.
                             """)
 
                     with c_action:
