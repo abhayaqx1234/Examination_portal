@@ -76,7 +76,6 @@ def render():
                                 st.session_state.exam_session = attempt_data
                                 st.session_state.current_q_index = 0
                                 st.session_state.student_nav = "Live Examination"
-                                st.session_state.student_radio_nav = "Live Examination"
                                 st.rerun()
                             else:
                                 st.error(f"Cannot resume examination: {err}")
@@ -86,7 +85,6 @@ def render():
                             if st.button("📊 View Scorecard", key=f"dash_res_{exam_item['id']}", use_container_width=True):
                                 st.session_state.student_selected_result_id = exam_item["result_id"]
                                 st.session_state.student_nav = "My Results"
-                                st.session_state.student_radio_nav = "My Results"
                                 st.rerun()
                     else:
                         if st.button("🎯 Give Exam", key=f"dash_start_{exam_item['id']}", use_container_width=True, type="primary"):
@@ -98,7 +96,6 @@ def render():
                                 st.session_state.exam_session = attempt_data
                                 st.session_state.current_q_index = 0
                                 st.session_state.student_nav = "Live Examination"
-                                st.session_state.student_radio_nav = "Live Examination"
                                 st.rerun()
                             else:
                                 st.error(f"Cannot start examination: {err}")

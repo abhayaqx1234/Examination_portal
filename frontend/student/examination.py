@@ -27,7 +27,6 @@ def render():
         st.info("ℹ️ No active examination selected. Please go to **Available Examinations** to start an exam.")
         if st.button("⬅️ View Available Examinations", type="primary"):
             st.session_state.student_nav = "Available Examinations"
-            st.session_state.student_radio_nav = "Available Examinations"
             st.rerun()
         return
 
@@ -44,7 +43,6 @@ def render():
                         if "active_attempt" in st.session_state:
                             del st.session_state.active_attempt
                         st.session_state.student_nav = "Available Examinations"
-                        st.session_state.student_radio_nav = "Available Examinations"
                         st.rerun()
                 return
 
@@ -65,7 +63,6 @@ def render():
         if st.button("⬅️ Back to Available Examinations"):
             st.session_state.active_exam_id = None
             st.session_state.student_nav = "Available Examinations"
-            st.session_state.student_radio_nav = "Available Examinations"
             st.rerun()
         return
 
@@ -98,7 +95,6 @@ def render():
         if sub_ok and sub_data and sub_data.get("result_id"):
             st.session_state.student_selected_result_id = sub_data["result_id"]
         st.session_state.student_nav = "My Results"
-        st.session_state.student_radio_nav = "My Results"
         st.rerun()
 
     hours = remaining_seconds // 3600
@@ -379,7 +375,6 @@ def render():
                     if sub_data and sub_data.get("result_id"):
                         st.session_state.student_selected_result_id = sub_data["result_id"]
                     st.session_state.student_nav = "My Results"
-                    st.session_state.student_radio_nav = "My Results"
                     st.rerun()
                 else:
                     st.error(f"Submission failed: {sub_err}")
