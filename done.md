@@ -17,6 +17,7 @@
   - **Local Development / Testing:** SQLite 3 (`backend/minor.db`) with automatic absolute path resolution and zero configuration required.
 - **Current Alembic Revision:** `400fa39c2377` (`Add topics exam_assignments and audit_logs`)
 - **Test Suite Status:** **23 automated tests passing (100% success rate, 69% code coverage)** including comprehensive unit, integration, topic taxonomy, private exam assignment, rate limiting, audit logging, and 14-step E2E portal lifecycle tests.
+- **UI Design System:** Modern Enterprise SaaS aesthetic powered by `Plus Jakarta Sans`, `JetBrains Mono`, CSS design tokens, top-accent metric cards, pill badges, and live JS timer.
 - **Active Local Services:**
   - FastAPI Backend: `http://127.0.0.1:8000` (Docs: `http://127.0.0.1:8000/docs`)
   - Streamlit Frontend: `http://localhost:8501`
@@ -262,7 +263,8 @@ tests/test_examinations.py
 
 tests/test_exam_engine_and_results.py
   ├── test_student_available_exams                   PASSED
-  └── test_exam_attempt_lifecycle_and_evaluation     PASSED
+  ├── test_exam_attempt_lifecycle_and_evaluation     PASSED
+  └── test_start_exam_returns_questions_and_enforces_assignment PASSED (403 guard & scrubbed fields)
 
 tests/test_core_enhancements.py
   ├── test_topic_crud_and_question_association       PASSED
@@ -273,7 +275,25 @@ tests/test_e2e_flow.py
   └── test_complete_14_step_e2e_portal_flow          PASSED (Full 14-step lifecycle)
 ```
 
-**Result:** `22 passed, 1 warning in 8.52s (69% total coverage)`.
+**Result:** `23 passed, 1 warning in 8.04s (69% total coverage)`.
+
+---
+
+## 7. Enterprise SaaS UI/UX Design System
+
+The application features a modern, clean, high-contrast SaaS UI theme:
+- **Typography:** Google Fonts `Plus Jakarta Sans` for clean, professional UI copy and `JetBrains Mono` for exam timer digits and code badges.
+- **Design Tokens:** Indigo primary (`#4f46e5`), soft indigo light background (`#eef2ff`), slate dark text hierarchy (`#0f172a`), emerald success (`#10b981`), amber warning (`#f59e0b`), rose danger (`#ef4444`).
+- **Sidebar Navigation:** Streamlit radio options styled as rounded chip tabs with hover effects, active background highlights, and left accent indicators.
+- **Micro-Interactions:** Subtle button gradients, soft shadows (`box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1)`), and smooth hover elevation transforms (`translateY(-1px)`).
+- **Reusable Card & Badge Classes:**
+  - Metric cards with top accent borders: `.metric-card-top-blue`, `.metric-card-top-green`, `.metric-card-top-indigo`, `.metric-card-top-amber`.
+  - Badges: `.badge-primary`, `.badge-success`, `.badge-warning`, `.badge-danger`, `.badge-secondary`.
+  - Exam statement container: `.question-statement-box` with soft slate background and high contrast text.
+  - Exam timer: `.timer-box` and `.timer-digits` with monospaced digital font.
+- **Header:** Brand logo badge (`⚡ ApexExam PORTAL`), candidate roll number chip, user profile display, role badge (`🏛️ ADMINISTRATOR` / `🎓 CANDIDATE`), and styled log out button.
+- **Results View:** Hero score banner with soft background tint, percentage score, pass/fail badge, 4 distinct metric cards, and review cards.
+- **Login Portal:** Glowing hero icon badge, high-contrast inputs, and structured copy-ready demo credentials cards.
 
 ---
 

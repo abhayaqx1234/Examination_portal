@@ -94,3 +94,35 @@ This document logs every modified or created file, the reason for the change, an
     1. `POST /attempts/start` returns non-empty questions list without sensitive fields (`correct_option` and `explanation` scrubbed).
     2. `POST /attempts/start` returns HTTP 403 Forbidden for unassigned students attempting private examinations.
   - Total test suite expanded to **23 passing tests (100% pass rate, 69% code coverage)**.
+
+---
+
+## [Enterprise SaaS UI/UX Design System & Visual Polish] - 2026-11-26
+
+### Objectives
+- Upgrade the entire portal's visual design to an enterprise SaaS aesthetic (matching top assessment platforms like HackerRank, Coursera, or Linear) without modifying backend logic or routing.
+
+### Frontend Enhancements
+- `frontend/components/styles.py`:
+  - Injected modern typography: Google Fonts (`Plus Jakarta Sans` for UI, `JetBrains Mono` for timer digits and code badges).
+  - Defined enterprise CSS design tokens: `--primary` (`#4f46e5`), `--primary-light` (`#eef2ff`), `--success`, `--danger`, `--warning`, and `--slate-*` color scales.
+  - Enhanced Streamlit sidebar navigation: styled radio options as rounded chip tabs with hover states, active pill highlights, and accent borders.
+  - Enhanced Streamlit buttons: subtle elevated gradients, 8px border-radius, font-weight 600, box shadows, and smooth micro-interaction hover transforms.
+  - Added reusable design system classes: `.metric-card`, `.metric-card-top-blue`, `.metric-card-top-green`, `.metric-card-top-indigo`, `.metric-card-top-amber`, `.badge-primary`, `.badge-success`, `.badge-warning`, `.badge-danger`, `.badge-secondary`, `.question-statement-box`, `.timer-box`.
+- `frontend/components/header.py`:
+  - Upgraded top navigation bar: brand logo badge (`⚡ ApexExam PORTAL`), candidate profile pill, roll number display, role badge (`🏛️ ADMINISTRATOR` / `🎓 CANDIDATE`), and styled logout button.
+- `frontend/app.py`:
+  - Redesigned login portal with glowing hero icon badge, high-contrast typography, styled form input fields, and structured copy-ready demo credentials cards for both admin and student accounts.
+- `frontend/student/dashboard.py`:
+  - Upgraded 3 hero metric cards (Active Tests, Completed Tests, Cumulative Performance) with top colored accent bars.
+  - Available exam cards redesigned with subject, category, duration, marks, and negative penalty badges.
+- `frontend/student/available_exams.py`:
+  - Upgraded exam catalog with metadata badge rows, candidate guidelines expander, and clean action buttons.
+- `frontend/student/examination.py`:
+  - Upgraded live examination layout with high-contrast `.question-statement-box` and pill row for difficulty, marks (`+Marks`), and penalty (`-Penalty`).
+- `frontend/student/results.py`:
+  - Redesigned scorecard with curved hero score banner with soft background tint, percentage score, pass/fail badge, and passing threshold.
+  - 4 distinct metric cards with top accent colors (Total Questions, Correct, Incorrect, Unattempted).
+- `frontend/admin/dashboard.py` & `frontend/admin/results.py`:
+  - Upgraded metric cards with top accent border classes (`metric-card-top-*`).
+
