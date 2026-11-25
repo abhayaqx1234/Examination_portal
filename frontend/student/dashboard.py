@@ -66,15 +66,42 @@ def render():
                     st.write("")
                     attempt_status = exam_item.get("attempt_status")
                     if attempt_status == "in_progress":
+                        st.info("⚠️ Session In Progress")
                         if st.button("▶️ Resume Examination", key=f"dash_resume_{exam_item['id']}", use_container_width=True, type="primary"):
-                            st.session_state.active_exam_id = exam_item['id']
-                            st.session_state.student_nav = "Live Examination"
-                            st.rerun()
+                            with st.spinner("Resuming examination session..."):
+                                ok, attempt_data, err = exams.start_exam_attempt(exam_item['id'])
+                            if ok and attempt_data:
+                                st.session_state.active_exam_id = exam_item['id']
+                                st.session_state.active_attempt = attempt_data
+                                st.session_state.exam_session = attempt_data
+                                st.session_state.current_q_index = 0
+                                st.session_state.student_nav = "Live Examination"
+                                st.session_state.student_radio_nav = "Live Examination"
+                                st.rerun()
+                            else:
+                                st.error(f"Cannot resume examination: {err}")
+                    elif attempt_status in ["submitted", "timed_out"]:
+                        st.success("✅ Completed")
+                        if exam_item.get("result_id"):
+                            if st.button("📊 View Scorecard", key=f"dash_res_{exam_item['id']}", use_container_width=True):
+                                st.session_state.student_selected_result_id = exam_item["result_id"]
+                                st.session_state.student_nav = "My Results"
+                                st.session_state.student_radio_nav = "My Results"
+                                st.rerun()
                     else:
-                        if st.button("🚀 Start Examination", key=f"dash_start_{exam_item['id']}", use_container_width=True, type="primary"):
-                            st.session_state.active_exam_id = exam_item['id']
-                            st.session_state.student_nav = "Live Examination"
-                            st.rerun()
+                        if st.button("🎯 Give Exam", key=f"dash_start_{exam_item['id']}", use_container_width=True, type="primary"):
+                            with st.spinner("Initializing examination and loading questions..."):
+                                ok, attempt_data, err = exams.start_exam_attempt(exam_item['id'])
+                            if ok and attempt_data:
+                                st.session_state.active_exam_id = exam_item['id']
+                                st.session_state.active_attempt = attempt_data
+                                st.session_state.exam_session = attempt_data
+                                st.session_state.current_q_index = 0
+                                st.session_state.student_nav = "Live Examination"
+                                st.session_state.student_radio_nav = "Live Examination"
+                                st.rerun()
+                            else:
+                                st.error(f"Cannot start examination: {err}")
 
     st.write("")
     st.divider()

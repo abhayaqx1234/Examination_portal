@@ -153,3 +153,75 @@ def test_exam_attempt_lifecycle_and_evaluation(client, student_headers, publishe
         headers=student_headers
     )
     assert late_ans.status_code == 400
+
+
+def test_start_exam_returns_questions_and_enforces_assignment(client, admin_headers, student_headers, student_user, published_exam):
+    """
+    Verifies that starting a live exam returns sanitized questions and server countdown,
+    and attempting an unassigned private exam returns HTTP 403 Forbidden.
+    """
+    # 1. Start live published exam: must return non-empty questions list without sensitive fields
+    exam_id = published_exam["exam"]["id"]
+    resp = client.post("/api/v1/attempts/start", json={"exam_id": exam_id}, headers=student_headers)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data["questions"]) > 0
+    assert "server_deadline" in data
+    assert "remaining_seconds" in data
+    assert data["remaining_seconds"] > 0
+    for q in data["questions"]:
+        assert "question_text" in q
+        assert "option_a" in q
+        assert "option_b" in q
+        assert "option_c" in q
+        assert "option_d" in q
+        assert "correct_option" not in q
+        assert "explanation" not in q
+
+    # 2. Create private exam and verify unassigned student gets 403 Forbidden
+    cat_resp = client.post("/api/v1/categories/", json={"name": "Restricted Track"}, headers=admin_headers)
+    cat_id = cat_resp.json()["id"]
+    sub_resp = client.post(
+        "/api/v1/subjects/",
+        json={"name": "Restricted Subject", "code": "REST-1", "category_id": cat_id},
+        headers=admin_headers
+    )
+    sub_id = sub_resp.json()["id"]
+    q_resp = client.post(
+        "/api/v1/questions/",
+        json={
+            "subject_id": sub_id,
+            "question_text": "Sample restricted question?",
+            "option_a": "A",
+            "option_b": "B",
+            "option_c": "C",
+            "option_d": "D",
+            "correct_option": "A",
+            "marks": 1.0,
+            "negative_marks": 0.0,
+            "difficulty": "easy"
+        },
+        headers=admin_headers
+    )
+    now = datetime.now(timezone.utc)
+    priv_exam = client.post(
+        "/api/v1/examinations/",
+        json={
+            "title": "Private Invite-Only Examination",
+            "code": "PRIV-SPEC-01",
+            "duration_minutes": 20,
+            "pass_percentage": 50.0,
+            "start_time": (now - timedelta(minutes=5)).isoformat(),
+            "end_time": (now + timedelta(hours=2)).isoformat(),
+            "is_assigned_only": True,
+            "question_ids": [q_resp.json()["id"]]
+        },
+        headers=admin_headers
+    ).json()
+    client.post(f"/api/v1/examinations/{priv_exam['id']}/publish", headers=admin_headers)
+
+    # Student_user is NOT assigned to priv_exam: must return 403 Forbidden
+    forbid_resp = client.post("/api/v1/attempts/start", json={"exam_id": priv_exam["id"]}, headers=student_headers)
+    assert forbid_resp.status_code == 403
+    assert "not been assigned" in forbid_resp.json()["detail"].lower()
+

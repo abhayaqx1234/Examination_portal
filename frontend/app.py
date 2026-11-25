@@ -2,7 +2,7 @@ import streamlit as st
 import config
 from components.styles import apply_custom_styles
 from components.header import render_header
-from api import auth
+from api import auth, exams
 
 # Admin views
 from admin import (
@@ -118,6 +118,7 @@ def main():
         # Check navigation state override
         default_index = 0
         if "admin_nav" in st.session_state and st.session_state.admin_nav in nav_options:
+            st.session_state["admin_radio_nav"] = st.session_state["admin_nav"]
             default_index = nav_options.index(st.session_state.admin_nav)
 
         selected_nav = st.sidebar.radio("Navigation", nav_options, index=default_index, key="admin_radio_nav")
@@ -149,15 +150,42 @@ def main():
             "My Results"
         ]
 
+        # 1. Automatic Rehydration on F5 or active attempt check
+        if not st.session_state.get("active_attempt") and not st.session_state.get("active_exam_id"):
+            # Check if there is an in-progress attempt on backend
+            ok_av, av_list, _ = exams.get_student_available_exams()
+            if ok_av and av_list:
+                for ex in av_list:
+                    if ex.get("attempt_status") == "in_progress":
+                        st.session_state.active_exam_id = ex["id"]
+                        st.session_state.student_nav = "Live Examination"
+                        break
+
+        # 2. Check if student is actively taking an examination
+        is_taking_exam = bool(
+            st.session_state.get("active_attempt") or
+            (st.session_state.get("active_exam_id") and st.session_state.get("student_nav") == "Live Examination")
+        )
+
+        # 3. Synchronize widget key with programmatic session navigation
+        if "student_nav" in st.session_state and st.session_state.student_nav in student_nav_options:
+            st.session_state["student_radio_nav"] = st.session_state["student_nav"]
+
         default_index = 0
         if "student_nav" in st.session_state and st.session_state.student_nav in student_nav_options:
             default_index = student_nav_options.index(st.session_state.student_nav)
+        elif "student_radio_nav" in st.session_state and st.session_state.student_radio_nav in student_nav_options:
+            default_index = student_nav_options.index(st.session_state.student_radio_nav)
 
         selected_student_nav = st.sidebar.radio("Student Menu", student_nav_options, index=default_index, key="student_radio_nav")
         st.session_state.student_nav = selected_student_nav
 
-        st.sidebar.divider()
-        st.sidebar.caption("Candidate Session Active")
+        if is_taking_exam:
+            st.sidebar.divider()
+            st.sidebar.warning("🔴 **Live Examination Active**\n\nPlease complete your test before switching views.")
+        else:
+            st.sidebar.divider()
+            st.sidebar.caption("Candidate Session Active")
 
         if selected_student_nav == "Dashboard":
             student_dashboard.render()

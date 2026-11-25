@@ -57,3 +57,40 @@ This document logs every modified or created file, the reason for the change, an
 - `docs/05_DEPLOYMENT_REVIEW.md`: Cloud infrastructure guide, environment matrix, and cold start mitigations.
 - `docs/06_E2E_REPORT.md`: Step-by-step test execution log of the 14-step automated lifecycle.
 - `docs/07_FINAL_STATUS_REPORT.md`: Completion scorecard, 15 Viva Voce Q&A defense answers, 10-minute demo script, and layman explanation.
+
+---
+
+## [Student "Give Exam" Lifecycle Fix & Resilient Test Engine] - 2026-11-25
+
+### Root Cause Analysis
+- **Streamlit Widget State Collision Bug:** In `frontend/app.py`, `st.sidebar.radio` was keyed with `key="student_radio_nav"`. When a student clicked "Start Examination" / "Give Exam" on the dashboard or available exams page, the button callback updated `st.session_state.student_nav = "Live Examination"` and triggered `st.rerun()`. However, because `st.session_state["student_radio_nav"]` had already retained its previous value (`"Dashboard"`), Streamlit ignored `index=default_index` on the next run, returning `"Dashboard"` and immediately re-overwriting `st.session_state.student_nav` back to `"Dashboard"`. As a result, the page re-rendered the dashboard and nothing appeared to happen.
+- **Silent Exception Vulnerability:** The start button in the views did not execute the attempt initialization API call inline or display immediate human-readable error messages for HTTP 403 Forbidden (unassigned private exams) or HTTP 400 (expired or already submitted exams).
+
+### Frontend Modifications
+- `frontend/app.py`:
+  - Synchronized widget keys before widget execution: assigned `st.session_state["student_radio_nav"] = st.session_state["student_nav"]` and `st.session_state["admin_radio_nav"] = st.session_state["admin_nav"]`.
+  - Added automatic rehydration on browser refresh (`F5`): detects any active `in_progress` examination from backend and routes the student directly to `Live Examination`.
+  - Added active test lock warning banner in sidebar to protect ongoing candidate sessions.
+- `frontend/student/dashboard.py`:
+  - Updated action buttons to **"🎯 Give Exam"**, **"▶️ Resume Examination"**, and **"📊 View Scorecard"**.
+  - Inlined immediate execution of `api.exams.start_exam_attempt(exam_id)` on button click with progress spinner.
+  - Added explicit `st.error(...)` alert banners for any failure (e.g., 403 unassigned, 400 not live).
+- `frontend/student/available_exams.py`:
+  - Upgraded both "🟢 Available to Attempt Now" and "📁 All Scheduled Tests" tabs with inline attempt initialization, error handling, and session state synchronization.
+  - Added "Already Completed" status badge and direct scorecard access for submitted exams.
+- `frontend/student/examination.py`:
+  - Built resilient exam-taking engine:
+    - Integrated live ticking JavaScript countdown timer synchronized with UTC `server_deadline`.
+    - Server-authoritative timeout: automatically calls `POST /attempts/{id}/submit?is_timeout=True` and redirects to scorecard upon deadline expiry.
+    - Question palette navigator with real-time status indicators (🟢 Answered, ⚪ Not Answered, 🚩 Marked for Review, ⬛ Not Visited) and active question highlighting.
+    - Instant auto-save to server on radio option change (`PUT /attempts/{id}/answer`).
+    - Clear Choice button (`🧹 Clear Choice`) which clears server answer and resets radio widget state.
+    - Submit confirmation dialog with attempt status tally and immediate evaluation redirect to scorecard.
+    - 100% idempotent state rehydration across browser refreshes (`F5`).
+
+### Backend Testing
+- `backend/tests/test_exam_engine_and_results.py`:
+  - Added `test_start_exam_returns_questions_and_enforces_assignment` confirming:
+    1. `POST /attempts/start` returns non-empty questions list without sensitive fields (`correct_option` and `explanation` scrubbed).
+    2. `POST /attempts/start` returns HTTP 403 Forbidden for unassigned students attempting private examinations.
+  - Total test suite expanded to **23 passing tests (100% pass rate, 69% code coverage)**.

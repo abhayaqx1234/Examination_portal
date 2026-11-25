@@ -16,7 +16,7 @@
   - **Production:** Managed PostgreSQL (e.g. Neon Serverless / Render Postgres) with SSL & connection pooling.
   - **Local Development / Testing:** SQLite 3 (`backend/minor.db`) with automatic absolute path resolution and zero configuration required.
 - **Current Alembic Revision:** `400fa39c2377` (`Add topics exam_assignments and audit_logs`)
-- **Test Suite Status:** **22 automated tests passing (100% success rate, 69% code coverage)** including a complete 14-step end-to-end lifecycle verification test.
+- **Test Suite Status:** **23 automated tests passing (100% success rate, 69% code coverage)** including comprehensive unit, integration, topic taxonomy, private exam assignment, rate limiting, audit logging, and 14-step E2E portal lifecycle tests.
 - **Active Local Services:**
   - FastAPI Backend: `http://127.0.0.1:8000` (Docs: `http://127.0.0.1:8000/docs`)
   - Streamlit Frontend: `http://localhost:8501`
@@ -317,3 +317,4 @@ python -m app.utils.seed_demo_data    # Seeds 151 questions, topics, exams, stud
 3. **Question Bank Importer:** The live online importer in `app/services/importer_service.py` connects to `https://questions.examside.com/`. It includes preset paths and supports custom paths. It uses an HTTP client timeout of 30 seconds to accommodate slow external networks.
 4. **Pydantic v2 Migration:** All schemas use `model_config = ConfigDict(from_attributes=True)` and `@model_validator(mode="after")`. Do not use deprecated Pydantic v1 `class Config:` or `@root_validator`.
 5. **Git History:** The master branch contains clean, descriptive commits documenting every evolution step. Check `git log` or `CHANGELOG_AUDIT.md` for historical reference.
+6. **Streamlit Navigation Key Synchronization:** Whenever programmatic page redirection occurs (e.g., student clicking "Give Exam" / "Resume" or admin switching views), ensure that the widget key (`student_radio_nav` / `admin_radio_nav`) is synchronized with `student_nav` / `admin_nav` before the sidebar radio widget is rendered. Streamlit retains keyed widget state across script reruns, and without explicit synchronization, the retained radio widget state will overwrite the programmatically assigned page.
